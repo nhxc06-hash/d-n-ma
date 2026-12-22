@@ -1,4 +1,7 @@
-﻿-- BƯỚC 9 | Ngô Hồng Xuân Chiến | BR01 • SQL Server 2019+
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+GO
+-- BƯỚC 9 | Ngô Hồng Xuân Chiến | BR01 • SQL Server 2019+
 -- Cài sau 01–06. Chỉ DBA chạy. Không đổi tài khoản JDBC hay thêm login.
 -- Mỗi người có một database user, một role và một SID trong qlnt.ActorMap.
 USE QuanLyChuoiNhaTro;
@@ -696,4 +699,3 @@ FROM sys.database_permissions d JOIN sys.database_principals p ON p.principal_id
 WHERE p.name IN ('QLNT_A01_ADMIN','QLNT_A02_MANAGER','QLNT_A03_STAFF','QLNT_A04_TENANT') AND d.class=1 AND OBJECT_SCHEMA_NAME(d.major_id)='qlnt'
 GROUP BY p.name,d.permission_name ORDER BY p.name,d.permission_name;
 GO
-

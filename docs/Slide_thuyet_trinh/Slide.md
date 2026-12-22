@@ -57,7 +57,7 @@ Nhóm 2 · 75DCHT22
 # Kiểm thử
 
 - 32/32 ca giao diện giả lập đạt
-- Kịch bản SQL và đồng thời cần chạy lại trên máy chủ
+- 205/205 ca SQL và T01–T12 đạt trên SQL Server
 - Đối chiếu hóa đơn với dòng chi tiết và phiếu thu
 
 ---

@@ -31,7 +31,7 @@ public class DashboardPanel extends JPanel {
 
     private final KpiCard kpiRooms = new KpiCard("Tổng số phòng", "0", "—", AppIcons.Name.ROOM, AppColors.PRIMARY);
     private final KpiCard kpiOccupancy = new KpiCard("Tỷ lệ lấp đầy", "0%", "—", AppIcons.Name.HOME, AppColors.SUCCESS);
-    private final KpiCard kpiRevenue = new KpiCard("Phát sinh kỳ 11/2026", "0 đ", "—", AppIcons.Name.MONEY, AppColors.INFO);
+    private final KpiCard kpiRevenue = new KpiCard("Phát sinh kỳ " + java.time.format.DateTimeFormatter.ofPattern("MM/yyyy").format(java.time.LocalDate.now()), "0 đ", "—", AppIcons.Name.MONEY, AppColors.INFO);
     private final KpiCard kpiDebt = new KpiCard("Công nợ quá hạn", "0 đ", "—", AppIcons.Name.ALERT, AppColors.DANGER);
     private final KpiCard kpiDeposit = new KpiCard("Quỹ cọc đang giữ", "0 đ", "Hạch toán riêng", AppIcons.Name.SHIELD, AppColors.PURPLE);
     private final KpiCard kpiTickets = new KpiCard("Sự cố đang mở", "0", "Chờ & đang xử lý", AppIcons.Name.WRENCH, AppColors.WARNING);

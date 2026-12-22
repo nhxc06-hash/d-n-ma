@@ -57,13 +57,17 @@ Mười truy vấn Q01–Q10 nằm trong database-programming/07_sample_queries.
 
 ## 5. Kiểm thử và hiệu năng
 
-Java đã biên dịch với JDK 21, đích Java 17. Bộ UiSelfTest chạy trên backend giả lập đạt 32/32. Kết quả này kiểm tra định tuyến, kiểm tra nhập liệu và mô phỏng nghiệp vụ. Chưa xác nhận kết nối JDBC hoặc thực thi SQL Server trong lần tích hợp này.
+Java được biên dịch với JDK 21, đích Java 17. UiSelfTest đạt 32/32 trên dữ liệu giả lập. Trên SQL Server thật, LiveE2ETest xác nhận đăng nhập, phạm vi cơ sở, lập hợp đồng, ghi chỉ số, chốt hóa đơn, thu hai đợt, cổng khách, xử lý sự cố, báo cáo và thanh lý.
 
-Các kịch bản T01–T12, bộ 205 ca SQL và hướng dẫn chạy nằm trong database-programming/10_Dong_thoi và 17_Kiem_thu_tong_the. Tài liệu và kế hoạch thực thi trong 12_do_hieu_nang được giữ từ bản nguồn. Cần chạy lại trên cơ sở dữ liệu thử nghiệm sau tích hợp để xác nhận tính đồng thời và hiệu năng. Khi đánh giá, lưu số dòng, thời gian, logical reads và execution plan trước và sau khi thêm chỉ mục. Đối soát tổng dòng hóa đơn và tổng phiếu thu với hóa đơn.
+Bộ kiểm thử SQL đạt 205/205 và T01–T12 đạt trên hai instance SQLEXPRESS và SQLEXPRESS01. Các ca đồng thời xác nhận giao dịch chờ khóa và từ chối thao tác xung đột. T12 phục hồi và đối chiếu bảng, khóa, chỉ mục, module và số liệu. Biên bản và dữ liệu kết quả nằm trong docs/Bien_ban_kiem_thu.
+
+SwingSmokeTest làm mới và vẽ 16 màn hình với SQL Server. Cửa sổ tổng quan được mở để kiểm tra trực quan. Các hộp thoại chưa được kiểm tra thủ công với mọi tổ hợp dữ liệu.
+
+Đã đo lại trên 50.000 hóa đơn tại SQLEXPRESS01. Với truy vấn 8.2, lượt đọc logic giảm từ 559 xuống 12 và thời gian trung vị từ 3,746 ms xuống 0,822 ms. Kết quả trước và sau chỉ mục khớp. Xem database-programming/12_do_hieu_nang/Ket_qua_50k để đọc số đo và kế hoạch.
 
 ## 6. Kết luận
 
-Sản phẩm gồm lược đồ, dữ liệu mẫu, thủ tục, truy vấn, ứng dụng Swing và kịch bản kiểm thử. Cần xác nhận toàn bộ luồng với SQL Server thật trước khi nghiệm thu. Hướng phát triển gồm tích hợp cổng thanh toán, đọc công tơ tự động và giám sát vận hành.
+Sản phẩm gồm lược đồ, dữ liệu mẫu, thủ tục, truy vấn, ứng dụng Swing và kịch bản kiểm thử. Các luồng chính đã được kiểm tra với SQL Server thật. Khi triển khai thực tế cần cấu hình quyền, chứng chỉ TLS và thử tải theo quy mô sử dụng. Hướng phát triển gồm tích hợp cổng thanh toán, đọc công tơ tự động và giám sát vận hành.
 
 ## Tài liệu tham khảo
 

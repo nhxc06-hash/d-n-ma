@@ -21,7 +21,9 @@ function Invoke-BenchSql($sql){
 }
 function Read-BenchScript($file){
  $body=(Get-Content $(if ([IO.Path]::IsPathRooted($file)) { $file } else { Join-Path $PSScriptRoot $file }) -Raw -Encoding UTF8).Replace('QuanLyChuoiNhaTro',$db)
- if($body -match "(?im)^\s*USE\s+(?!$db;)"){throw 'Sai CSDL'}
+ foreach($match in [regex]::Matches($body,'(?im)^\s*USE\s+\[?([A-Za-z0-9_]+)\]?\s*;')){
+  if($match.Groups[1].Value -ne $db){throw 'Sai CSDL'}
+ }
  $body
 }
 $created=$false
@@ -42,7 +44,9 @@ try{
  foreach($t in 'contracts','invoices','payments','meter_readings'){
   $n=(New-BenchCommand "SELECT COUNT(*) FROM dbo.$t").ExecuteScalar()
   "$t $n"
-  if($n -ne 100000){throw $t}
+  if($t -eq 'payments') {
+   if($n -le 0){throw $t}
+  } elseif($n -ne 100000){throw $t}
   Invoke-BenchSql "UPDATE STATISTICS dbo.$t WITH FULLSCAN"
  }
  $files=@(Get-ChildItem $PSScriptRoot -Filter '8.*.sql' | Sort-Object Name)

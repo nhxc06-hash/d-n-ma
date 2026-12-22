@@ -28,7 +28,7 @@ public class MeterReadingPanel extends JPanel {
     private List<MeterReadingDTO> cache = new ArrayList<>();
 
     private final JComboBox<Integer> monthCb = new JComboBox<>(new Integer[]{1,2,3,4,5,6,7,8,9,10,11,12});
-    private final JSpinner yearSp = new JSpinner(new SpinnerNumberModel(2026, 2020, 2035, 1));
+    private final JSpinner yearSp = new JSpinner(new SpinnerNumberModel(java.time.LocalDate.now().getYear(), 2020, 2100, 1));
     private final DefaultTableModel model = new DefaultTableModel(
             new String[]{"Cơ sở", "Phòng", "Khách thuê", "Điện cũ", "Điện mới", "Tiêu thụ (kWh)", "Nước cũ", "Nước mới", "Tiêu thụ (m³)", "Hóa đơn"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -39,7 +39,7 @@ public class MeterReadingPanel extends JPanel {
         this.gateway = gateway;
         this.session = session;
         this.branchSupplier = branchSupplier;
-        monthCb.setSelectedItem(11);
+        monthCb.setSelectedItem(java.time.LocalDate.now().getMonthValue());
 
         setLayout(new BorderLayout(0, 12));
         setOpaque(false);

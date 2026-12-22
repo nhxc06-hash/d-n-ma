@@ -133,7 +133,7 @@ public class LoginDialog extends JFrame {
         // Top bar: connection pill + theme toggle
         JPanel topBar = new JPanel(new BorderLayout());
         topBar.setOpaque(false);
-        JLabel connLbl = new JLabel(gateway.isLiveDatabase() ? "● Đã nối SQL Server" : "● " + gateway.getConnectionLabel());
+        JLabel connLbl = new JLabel(gateway.isLiveDatabase() ? "● Chế độ SQL Server" : "● " + gateway.getConnectionLabel());
         connLbl.setFont(AppFonts.BADGE);
         connLbl.setForeground(gateway.isLiveDatabase() ? AppColors.SUCCESS : AppColors.WARNING);
         JButton themeBtn = new JButton(AppIcons.of(AppColors.isDark() ? AppIcons.Name.SUN : AppIcons.Name.MOON, 15, AppColors.textSecondary()));
@@ -228,18 +228,19 @@ public class LoginDialog extends JFrame {
         JPanel demoPanel = new JPanel();
         demoPanel.setLayout(new BoxLayout(demoPanel, BoxLayout.Y_AXIS));
         demoPanel.setOpaque(false);
-        if (!gateway.isLiveDatabase()) {
-            JLabel dLbl = new JLabel("Chọn nhanh tài khoản kiểm thử Demo (mật khẩu: 123456):");
+        boolean sqlDemo = "1".equals(System.getenv("RENTAL_DEMO_LOGIN_HINT"));
+        if (!gateway.isLiveDatabase() || sqlDemo) {
+            JLabel dLbl = new JLabel(sqlDemo ? "Tài khoản mẫu SQL Server · Mật khẩu: Demo@2026!" : "Chọn nhanh tài khoản kiểm thử Demo (mật khẩu: 123456):");
             dLbl.setFont(AppFonts.SMALL);
             dLbl.setForeground(AppColors.textMuted());
             dLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
             JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
             chips.setOpaque(false);
             chips.setAlignmentX(Component.LEFT_ALIGNMENT);
-            chips.add(quickChip("A01 Admin", ActorType.STAFF, "admin"));
-            chips.add(quickChip("A02 QL Cầu Giấy", ActorType.STAFF, "ql_caugiay"));
-            chips.add(quickChip("A03 NV Cầu Giấy", ActorType.STAFF, "nv_caugiay"));
-            chips.add(quickChip("A04 Khách P201", ActorType.TENANT, "khach_p201"));
+            chips.add(quickChip("A01 Admin", ActorType.STAFF, sqlDemo ? "demo_admin" : "admin"));
+            chips.add(quickChip("A02 Quản lý", ActorType.STAFF, sqlDemo ? "demo_manager" : "ql_caugiay"));
+            chips.add(quickChip("A03 Nhân viên", ActorType.STAFF, sqlDemo ? "demo_staff" : "nv_caugiay"));
+            chips.add(quickChip("A04 Khách", ActorType.TENANT, sqlDemo ? "demo_tenant" : "khach_p201"));
             demoPanel.add(Box.createVerticalStrut(8));
             demoPanel.add(dLbl);
             demoPanel.add(chips);
@@ -261,7 +262,7 @@ public class LoginDialog extends JFrame {
             if (actor == ActorType.STAFF) staffTab.setSelected(true);
             else tenantTab.setSelected(true);
             usernameField.setText(user);
-            passwordField.setText("123456");
+            passwordField.setText("1".equals(System.getenv("RENTAL_DEMO_LOGIN_HINT")) ? "Demo@2026!" : "123456");
             errorLabel.setText(" ");
         });
         return b;

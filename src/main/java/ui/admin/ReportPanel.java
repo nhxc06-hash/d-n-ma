@@ -20,6 +20,8 @@ public class ReportPanel extends JPanel {
     private final BackendGateway gateway;
     private final SessionContext session;
     private final Supplier<Long> branchSupplier;
+    private final JSpinner year = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(),2020,2100,1));
+    private final JSpinner month = new JSpinner(new SpinnerNumberModel(LocalDate.now().getMonthValue(),1,12,1));
 
     private final DefaultTableModel revModel = roModel("Cơ sở", "Tháng/Năm", "Doanh thu phát sinh", "Doanh thu thực thu");
     private final DefaultTableModel overdueModel = roModel("Cơ sở", "Phòng", "Khách thuê", "SĐT", "Mã HĐơn", "Tổng tiền", "Đã thu", "Còn nợ", "Hạn nộp", "Trễ (ngày)");
@@ -47,7 +49,11 @@ public class ReportPanel extends JPanel {
         tabs.addTab("Chi phí bảo trì (Q08)", wrapTable(maintModel, 2, 3, 4));
         tabs.addTab("Lợi nhuận gộp (Q10)", wrapTable(profitModel, 2, 3, 4, 5));
 
-        add(hdr, BorderLayout.NORTH);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        controls.setOpaque(false); controls.add(new JLabel("Năm")); controls.add(year); controls.add(new JLabel("Tháng")); controls.add(month);
+        JButton load = new JButton("Xem báo cáo"); load.addActionListener(e -> refresh()); controls.add(load);
+        JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false); top.add(hdr,BorderLayout.NORTH); top.add(controls,BorderLayout.SOUTH);
+        add(top, BorderLayout.NORTH);
         add(tabs, BorderLayout.CENTER);
     }
 
@@ -69,9 +75,10 @@ public class ReportPanel extends JPanel {
 
     public void refresh() {
         Long bid = branchSupplier.get();
+        int y = (int) year.getValue(), m = (int) month.getValue();
         try {
             revModel.setRowCount(0);
-            for (RevenueReportRow r : gateway.getRevenueReport(session, bid, 2026)) {
+            for (RevenueReportRow r : gateway.getRevenueReport(session, bid, y)) {
                 revModel.addRow(new Object[]{r.branchName(), FormatUtil.period(r.month(), r.year()),
                         r.totalBilled(), r.totalCollected()});
             }
@@ -90,20 +97,20 @@ public class ReportPanel extends JPanel {
             }
 
             utilModel.setRowCount(0);
-            for (UtilityTopRow u : gateway.getUtilityTop10(session, bid, 2026, 11)) {
+            for (UtilityTopRow u : gateway.getUtilityTop10(session, bid, y, m)) {
                 utilModel.addRow(new Object[]{u.branchName(), u.roomCode(), u.utilityType(),
                         FormatUtil.number(u.usage()), u.unit(), "#" + u.rankInBranch()});
             }
 
             maintModel.setRowCount(0);
             for (MaintenanceCostRow mc : gateway.getMaintenanceCostReport(session, bid,
-                    LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1))) {
+                    LocalDate.of(y, 1, 1), LocalDate.of(y, 12, 31))) {
                 maintModel.addRow(new Object[]{mc.category(), mc.ticketCount(),
                         mc.ownerCost(), mc.tenantCost(), mc.totalCost()});
             }
 
             profitModel.setRowCount(0);
-            for (ProfitReportRow p : gateway.getProfitReport(session, bid, 2026)) {
+            for (ProfitReportRow p : gateway.getProfitReport(session, bid, y)) {
                 profitModel.addRow(new Object[]{p.branchName(), FormatUtil.period(p.month(), p.year()),
                         p.billedAmount(), p.collectedAmount(), p.repairCost(), p.grossProfit()});
             }

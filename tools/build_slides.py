@@ -37,9 +37,9 @@ slides=[
  ("Lập hợp đồng và thanh lý",["Khóa phòng, kiểm tra tình trạng và sức chứa.","Lưu hợp đồng, người ở ghép, dịch vụ và nhật ký.","Khi thanh lý, kiểm tra công nợ và sự cố còn mở.","Hoàn cọc bằng tiền cọc trừ khấu trừ."]),
  ("Ví dụ chốt hóa đơn",["Tiền phòng   3.500.000 đồng","Điện   120 × 3.800 = 456.000 đồng","Nước   8 × 25.000 = 200.000 đồng","Dịch vụ   250.000 đồng","Tổng   4.406.000 đồng"]),
  ("Thanh toán và sự cố",["Thu 3.000.000 đồng, còn nợ 1.406.000 đồng.","Thu đủ phần còn lại để chuyển hóa đơn sang PAID.","Khách gửi phiếu; nhân viên tiếp nhận và ghi chi phí.","Phí khách chịu được tính một lần qua hóa đơn hoặc cọc."]),
- ("Kiểm thử",["Java biên dịch thành công với đích Java 17.","32/32 kiểm thử giao diện đạt trên dữ liệu giả lập.","Bộ SQL và T01–T12 có kịch bản chạy riêng.","Cần kiểm thử JDBC và SQL Server trên máy chủ trước nghiệm thu."]),
+ ("Kiểm thử",["Java biên dịch thành công với đích Java 17.","32/32 kiểm thử giao diện đạt trên dữ liệu giả lập.","205/205 ca SQL và T01–T12 đạt trên SQL Server.","JDBC và 16 màn hình Swing đã được kiểm tra với SQL Server."]),
  ("Trình diễn",["Đăng nhập và chọn cơ sở, xem trạng thái phòng.","Lập hợp đồng, ghi chỉ số và chốt hóa đơn.","Thu tiền từng phần, tra cứu bằng tài khoản khách.","Gửi và xử lý sự cố, xem báo cáo."]),
- ("Kết luận",["Đã tích hợp mã nguồn Swing, JDBC và bộ script SQL.","Tài liệu thiết kế, báo cáo và kịch bản demo nằm trong kho.","Bước nghiệm thu còn lại là chạy SQL Server và đối soát thực tế.","Hướng mở rộng gồm thanh toán trực tuyến và công tơ IoT."])
+ ("Kết luận",["Đã tích hợp mã nguồn Swing, JDBC và bộ script SQL.","Tài liệu thiết kế, báo cáo và kịch bản demo nằm trong kho.","Triển khai thực tế cần cấu hình bảo mật và kiểm thử tải.","Hướng mở rộng gồm thanh toán trực tuyến và công tơ IoT."])
 ]
 for i,(title,items) in enumerate(slides,2):
  start(title,i)

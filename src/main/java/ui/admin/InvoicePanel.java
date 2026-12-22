@@ -28,7 +28,8 @@ public class InvoicePanel extends JPanel {
     private List<InvoiceDTO> cache = new ArrayList<>();
 
     private final JComboBox<String> statusCb = new JComboBox<>(new String[]{"Tất cả trạng thái", "Chưa thu", "Thu 1 phần", "Đã thu đủ", "Đã hủy"});
-    private final JComboBox<String> monthCb = new JComboBox<>(new String[]{"Tất cả tháng", "10", "11", "12"});
+    private final JComboBox<String> monthCb = new JComboBox<>(new String[]{"Tất cả tháng", "1","2","3","4","5","6","7","8","9","10","11","12"});
+    private final JSpinner yearSp = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(),2020,2100,1));
     private final DefaultTableModel model = new DefaultTableModel(
             new String[]{"Mã hóa đơn", "Kỳ", "Cơ sở", "Phòng", "Khách thuê", "Tổng tiền", "Đã thu", "Còn nợ", "Hạn nộp", "Trạng thái"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -72,6 +73,8 @@ public class InvoicePanel extends JPanel {
 
         JPanel toolbar = AppTheme.cardPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         toolbar.add(new JLabel("Kỳ tháng:")); toolbar.add(monthCb);
+        toolbar.add(new JLabel("Năm:")); toolbar.add(yearSp);
+        yearSp.addChangeListener(e -> refresh());
         toolbar.add(new JLabel("Trạng thái:")); toolbar.add(statusCb);
         monthCb.addActionListener(e -> refresh());
         statusCb.addActionListener(e -> refresh());
@@ -112,7 +115,7 @@ public class InvoicePanel extends JPanel {
         };
         Integer m = monthCb.getSelectedIndex() == 0 ? null : Integer.parseInt((String) monthCb.getSelectedItem());
         try {
-            cache = gateway.getInvoices(session, branchSupplier.get(), m == null ? null : 2026, m, st);
+            cache = gateway.getInvoices(session, branchSupplier.get(), (int) yearSp.getValue(), m, st);
             model.setRowCount(0);
             for (InvoiceDTO i : cache) {
                 model.addRow(new Object[]{
@@ -148,8 +151,17 @@ public class InvoicePanel extends JPanel {
             d.setSize(480, 340);
             d.setLocationRelativeTo(this);
             JComboBox<ContractDTO> ctCb = new JComboBox<>(active.toArray(new ContractDTO[0]));
-            JTextField fromF = new JTextField("01/12/2026");
-            JTextField toF = new JTextField("31/12/2026");
+            var fmt = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            LocalDate now = LocalDate.now();
+            JTextField fromF = new JTextField(now.withDayOfMonth(1).format(fmt));
+            JTextField toF = new JTextField(now.withDayOfMonth(now.lengthOfMonth()).format(fmt));
+            Runnable setDates = () -> {
+                ContractDTO selected = (ContractDTO) ctCb.getSelectedItem();
+                LocalDate first = now.withDayOfMonth(1);
+                if (selected != null && selected.startDate().isAfter(first)) first = selected.startDate();
+                fromF.setText(first.format(fmt)); toF.setText(first.withDayOfMonth(first.lengthOfMonth()).format(fmt));
+            };
+            ctCb.addActionListener(e -> setDates.run()); setDates.run();
             JLabel previewLbl = new JLabel(" ");
             previewLbl.setFont(AppFonts.SMALL_BOLD);
             previewLbl.setForeground(AppColors.PRIMARY);

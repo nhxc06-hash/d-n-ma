@@ -128,7 +128,7 @@ public final class JdbcGateway implements InvocationHandler {
     @Override public Object invoke(Object proxy,Method method,Object[] args) throws Throwable {
         String m=method.getName(); Object[] a=args==null?new Object[0]:args;
         if(m.equals("isLiveDatabase")) return true;
-        if(m.equals("getConnectionLabel")) return "SQL Server • QuanLyChuoiNhaTro";
+        if(m.equals("getConnectionLabel")) return "SQL Server";
         if(m.equals("toString")) return "JdbcGateway";
         if(m.equals("hashCode")) return System.identityHashCode(proxy);
         if(m.equals("equals")) return proxy==a[0];
@@ -344,6 +344,8 @@ public final class JdbcGateway implements InvocationHandler {
         case "saveBranch": {
             role(g,Role.ADMIN); BranchDTO d=(BranchDTO)a[1]; requireText(d.code()); requireText(d.name()); requireText(d.address()); requireText(d.phone());
             long n=d.id();
+            if(n!=0 && !d.active() && scalar(c,"SELECT TOP 1 c.id FROM dbo.contracts c JOIN dbo.rooms r ON r.id=c.room_id WHERE r.branch_id=? AND c.status='ACTIVE'",n)!=null)
+                throw new ServiceException(0,"Cơ sở còn hợp đồng hiệu lực.");
             if(n==0) n=generated(c,"INSERT dbo.branches(code,name,address,phone,is_active) OUTPUT INSERTED.id VALUES(?,?,?,?,?)",d.code(),d.name(),d.address(),d.phone(),d.active());
             else update(c,"UPDATE dbo.branches SET code=?,name=?,address=?,phone=?,is_active=? WHERE id=?",d.code(),d.name(),d.address(),d.phone(),d.active(),n);
             audit(c,g,"SAVE","branches",n,n); return one(c,BranchDTO.class,BRANCH+"b.id=?",n);
@@ -357,6 +359,7 @@ public final class JdbcGateway implements InvocationHandler {
                 if(branchOf(c,"room",n)!=b) throw denied();
                 Object active=scalar(c,"SELECT id FROM dbo.contracts WHERE room_id=? AND status='ACTIVE'",n);
                 if((active!=null)!=(status==RoomStatus.OCCUPIED)) throw invalid();
+                if(active!=null && id(scalar(c,"SELECT room_type_id FROM dbo.rooms WHERE id=?",n))!=type) throw invalid();
                 update(c,"UPDATE dbo.rooms SET room_type_id=?,room_code=?,floor_no=?,status=? WHERE id=? AND branch_id=?",type,code,floor,status,n,b);
             }
             audit(c,g,"SAVE","rooms",n,b); return one(c,RoomDTO.class,ROOMS+"r.id=?",n);
@@ -405,10 +408,11 @@ public final class JdbcGateway implements InvocationHandler {
         case "setRoomRate": case "setUtilityRate": {
             long b=id(a[1]); branchWrite(c,g,b,Role.MANAGER);
             BigDecimal price=(BigDecimal)a[3]; LocalDate date=(LocalDate)a[4];
-            if(price==null||price.signum()<=0||date==null||date.isBefore(LocalDate.now())) throw invalid();
+            if(price==null||price.signum()<=0||date==null) throw invalid();
             boolean room=m.equals("setRoomRate"); if(!room && date.getDayOfMonth()!=1) throw invalid(); String table=room?"room_rates":"utility_rates";
             String col=room?"room_type_id":"utility_type"; Object key=a[2];
             Object last=scalar(c,"SELECT MAX(valid_from) FROM dbo."+table+" WITH (UPDLOCK,HOLDLOCK) WHERE branch_id=? AND "+col+"=?",b,key);
+            if(date.isBefore(LocalDate.now()) && (room || last!=null || !date.equals(LocalDate.now().withDayOfMonth(1)))) throw invalid();
             if(last!=null && !((java.sql.Date)last).toLocalDate().isBefore(date)) throw invalid();
             update(c,"UPDATE dbo."+table+" SET valid_to=? WHERE branch_id=? AND "+col+"=? AND valid_to IS NULL",date,b,key);
             String pc=room?"monthly_price":"unit_price";
