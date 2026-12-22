@@ -1,0 +1,7 @@
+target/
+*.bak
+*.trn
+*.log
+.env
+application.properties
+database-programming/13_Sao_luu_phuc_hoi/*.txt

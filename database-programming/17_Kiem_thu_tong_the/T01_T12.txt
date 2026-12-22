@@ -1,0 +1,12 @@
+T01 PASS | B chờ LCK_M_U, A COMMIT, B nhận 50026
+T02 PASS | SQL
+T03 PASS | SQL
+T04 PASS | SQL
+T05 PASS | B chờ LCK_M_U, A COMMIT, B nhận 50121
+T06 PASS | SQL
+T07 PASS | B chờ LCK_M_S, A COMMIT, B nhận 50132
+T08 PASS | SQL
+T09 PASS | SQL
+T10 PASS | SQL
+T11 PASS | SQL
+T12 PASS | SQL 2022 -> 2025 | 18 + 1 bảng, khóa, chỉ mục, module và số liệu khớp
