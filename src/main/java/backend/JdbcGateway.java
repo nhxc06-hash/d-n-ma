@@ -153,20 +153,20 @@ public final class JdbcGateway implements InvocationHandler {
         LEFT JOIN dbo.v_RoomCurrentStatus v ON v.room_id=r.id
         LEFT JOIN dbo.room_rates rr ON rr.branch_id=b.id AND rr.room_type_id=r.room_type_id
           AND rr.valid_from<=CAST(GETDATE() AS date) AND (rr.valid_to IS NULL OR rr.valid_to>CAST(GETDATE() AS date))
-        WHERE """;
+        WHERE """ + " ";
     private static final String CONTRACTS="""
         SELECT c.id,c.contract_no,b.id branch_id,b.name branch_name,r.id room_id,r.room_code,
         n.id tenant_id,n.full_name tenant_name,n.phone tenant_phone,c.start_date,c.end_date,c.agreed_rent,
         c.initial_electric,c.initial_water,c.deposit_amount,c.deposit_deduction,c.deduction_reason,
         c.refund_amount,c.terminated_at,c.status,c.created_by
         FROM dbo.contracts c JOIN dbo.rooms r ON r.id=c.room_id JOIN dbo.branches b ON b.id=r.branch_id
-        JOIN dbo.tenants n ON n.id=c.tenant_id WHERE """;
+        JOIN dbo.tenants n ON n.id=c.tenant_id WHERE """ + " ";
     private static final String INVOICES="""
         SELECT i.id,i.invoice_no,c.id contract_id,c.contract_no,b.id branch_id,b.name branch_name,
         r.room_code,n.full_name tenant_name,i.billing_year,i.billing_month,i.period_from,i.period_to,
         i.total_amount,i.paid_amount,i.status,i.issued_at,i.due_date
         FROM dbo.invoices i JOIN dbo.contracts c ON c.id=i.contract_id JOIN dbo.rooms r ON r.id=c.room_id
-        JOIN dbo.branches b ON b.id=r.branch_id JOIN dbo.tenants n ON n.id=c.tenant_id WHERE """;
+        JOIN dbo.branches b ON b.id=r.branch_id JOIN dbo.tenants n ON n.id=c.tenant_id WHERE """ + " ";
     private static final String METERS="""
         SELECT m.id,c.id contract_id,c.contract_no,b.id branch_id,b.name branch_name,r.room_code,r.floor_no,
         n.full_name tenant_name,m.billing_year,m.billing_month,m.elec_old,m.elec_new,m.elec_replaced_usage,
@@ -175,7 +175,7 @@ public final class JdbcGateway implements InvocationHandler {
         AND i.billing_month=m.billing_month AND i.status<>'CANCELLED') THEN 1 ELSE 0 END has_active_invoice
         FROM dbo.meter_readings m JOIN dbo.contracts c ON c.id=m.contract_id JOIN dbo.rooms r ON r.id=c.room_id
         JOIN dbo.branches b ON b.id=r.branch_id JOIN dbo.tenants n ON n.id=c.tenant_id
-        JOIN dbo.staff_users u ON u.id=m.recorded_by WHERE """;
+        JOIN dbo.staff_users u ON u.id=m.recorded_by WHERE """ + " ";
     private static final String TICKETS="""
         SELECT t.id,t.ticket_no,b.id branch_id,b.name branch_name,r.id room_id,r.room_code,t.contract_id,
         n.full_name tenant_name,t.reported_by_type,t.handled_by handled_by_id,u.full_name handled_by_name,
@@ -183,7 +183,7 @@ public final class JdbcGateway implements InvocationHandler {
         t.status,t.reported_at,t.resolved_at FROM dbo.maintenance_tickets t
         JOIN dbo.rooms r ON r.id=t.room_id JOIN dbo.branches b ON b.id=r.branch_id
         LEFT JOIN dbo.contracts c ON c.id=t.contract_id LEFT JOIN dbo.tenants n ON n.id=c.tenant_id
-        LEFT JOIN dbo.staff_users u ON u.id=t.handled_by WHERE """;
+        LEFT JOIN dbo.staff_users u ON u.id=t.handled_by WHERE """ + " ";
 
     private static String staffScope(Connection c,Grant g,Long branch) throws Exception {
         return scope(c,g,branch,Role.ADMIN,Role.MANAGER,Role.STAFF);
@@ -242,7 +242,8 @@ public final class JdbcGateway implements InvocationHandler {
     private static String filter(String col,Object value) { return value==null?"":" AND "+col+"='"+((Enum<?>)value).name()+"'"; }
     private static String numberFilter(String col,Number value) { return value==null?"":" AND "+col+"="+value.longValue(); }
     private static long generated(Connection c,String sql,Object... args) throws Exception {
-        Object n=scalar(c,sql,args); if(n==null) throw invalid(); return id(n);
+        String batch="SET NOCOUNT ON; "+sql.replace(" OUTPUT INSERTED.id","")+"; SELECT CONVERT(bigint,SCOPE_IDENTITY())";
+        Object n=scalar(c,batch,args); if(n==null) throw invalid(); return id(n);
     }
     private static Object dispatch(Connection c,Grant g,String m,Object[] a) throws Exception {
         Long branch=a.length>1 && a[1] instanceof Long l?l:null;
@@ -371,7 +372,7 @@ public final class JdbcGateway implements InvocationHandler {
         case "saveStaff": {
             role(g,Role.ADMIN); StaffUserDTO d=(StaffUserDTO)a[1]; String pw=str(a[2]); requireText(d.username()); requireText(d.fullName());
             if(d.role()==Role.TENANT || d.role()==null || (d.role()!=Role.ADMIN && d.branchIds().isEmpty())) throw invalid();
-            long n=d.id(); if(n==g.id && (!d.active() || d.role()!=Role.ADMIN)) throw denied();
+            long n=d.id(); if(n!=0 && (!d.active() || d.role()!=Role.ADMIN) && scalar(c,"SELECT id FROM dbo.staff_users WITH (UPDLOCK,HOLDLOCK) WHERE id=? AND role='ADMIN' AND is_active=1",n)!=null && ((Number)scalar(c,"SELECT COUNT(*) FROM dbo.staff_users WITH (UPDLOCK,HOLDLOCK) WHERE role='ADMIN' AND is_active=1")).intValue()<=1) throw denied(); if(n==g.id && (!d.active() || d.role()!=Role.ADMIN)) throw denied();
             if(n==0) { password(pw); n=generated(c,"INSERT dbo.staff_users(username,password_hash,full_name,phone,role,is_active) OUTPUT INSERTED.id VALUES(?,?,?,?,?,?)",d.username(),Passwords.hash(pw),d.fullName(),d.phone(),d.role(),d.active()); }
             else {
                 update(c,"UPDATE dbo.staff_users SET username=?,full_name=?,phone=?,role=?,is_active=? WHERE id=?",d.username(),d.fullName(),d.phone(),d.role(),d.active(),n);
@@ -405,7 +406,7 @@ public final class JdbcGateway implements InvocationHandler {
             long b=id(a[1]); branchWrite(c,g,b,Role.MANAGER);
             BigDecimal price=(BigDecimal)a[3]; LocalDate date=(LocalDate)a[4];
             if(price==null||price.signum()<=0||date==null||date.isBefore(LocalDate.now())) throw invalid();
-            boolean room=m.equals("setRoomRate"); String table=room?"room_rates":"utility_rates";
+            boolean room=m.equals("setRoomRate"); if(!room && date.getDayOfMonth()!=1) throw invalid(); String table=room?"room_rates":"utility_rates";
             String col=room?"room_type_id":"utility_type"; Object key=a[2];
             Object last=scalar(c,"SELECT MAX(valid_from) FROM dbo."+table+" WITH (UPDLOCK,HOLDLOCK) WHERE branch_id=? AND "+col+"=?",b,key);
             if(last!=null && !((java.sql.Date)last).toLocalDate().isBefore(date)) throw invalid();
@@ -472,7 +473,7 @@ public final class JdbcGateway implements InvocationHandler {
     }
 
     private static Object report(Connection c,Grant g,String m,Object[] a,Long branch) throws Exception {
-        String f=scope(c,g,branch,Role.ADMIN,Role.MANAGER);
+        String f=m.equals("getDashboardSummary") ? staffScope(c,g,branch) : scope(c,g,branch,Role.ADMIN,Role.MANAGER);
         switch(m) {
         case "getRevenueReport": return rows(c,RevenueReportRow.class,"SELECT v.branch_id,v.branch_name,v.revenue_year [year],v.revenue_month [month],v.total_billed,v.total_collected FROM dbo.v_MonthlyBranchRevenue v JOIN dbo.branches b ON b.id=v.branch_id WHERE "+f+" AND v.revenue_year=? ORDER BY v.revenue_month",a[2]);
         case "getOverdueInvoices": return rows(c,OverdueReportRow.class,"SELECT v.branch_id,v.branch_name,v.room_code,v.tenant_name,v.tenant_phone,v.contract_no,v.invoice_no,v.billing_month,v.billing_year,v.total_amount,v.paid_amount,v.remaining_debt,v.due_date,v.overdue_days,v.invoice_status status FROM dbo.v_OverdueInvoices v JOIN dbo.branches b ON b.id=v.branch_id WHERE "+f);
@@ -485,19 +486,19 @@ public final class JdbcGateway implements InvocationHandler {
             JOIN dbo.branches b ON b.id=r.branch_id CROSS APPLY (VALUES
             ('ELECTRIC','kWh',m.elec_new-m.elec_old+m.elec_replaced_usage),
             ('WATER','m3',m.water_new-m.water_old+m.water_replaced_usage)) v(utility_type,unit,usage)
-            WHERE """+f+" AND m.billing_year=? AND m.billing_month=?) z WHERE rank_in_branch<=10",a[2],a[3]);
+            WHERE """+" "+f+" AND m.billing_year=? AND m.billing_month=?) z WHERE rank_in_branch<=10",a[2],a[3]);
         case "getMaintenanceCostReport": return rows(c,MaintenanceCostRow.class,"""
             SELECT t.category,COUNT(*) ticket_count,SUM(CASE WHEN t.payer_type='OWNER' THEN t.repair_cost ELSE 0 END) owner_cost,
             SUM(CASE WHEN t.payer_type='TENANT' THEN t.repair_cost ELSE 0 END) tenant_cost,SUM(t.repair_cost) total_cost,
             CAST(0 AS bit) total_row FROM dbo.maintenance_tickets t JOIN dbo.rooms r ON r.id=t.room_id
-            JOIN dbo.branches b ON b.id=r.branch_id WHERE """+f+" AND t.status='RESOLVED' AND t.resolved_at>=? AND t.resolved_at<DATEADD(day,1,?) GROUP BY t.category",a[2],a[3]);
+            JOIN dbo.branches b ON b.id=r.branch_id WHERE """+" "+f+" AND t.status='RESOLVED' AND t.resolved_at>=? AND t.resolved_at<DATEADD(day,1,?) GROUP BY t.category",a[2],a[3]);
         case "getProfitReport": return rows(c,ProfitReportRow.class,"""
             SELECT v.branch_id,v.branch_name,v.revenue_year [year],v.revenue_month [month],
             v.total_billed billed_amount,v.total_collected collected_amount,ISNULL(x.cost,0) repair_cost
             FROM dbo.v_MonthlyBranchRevenue v JOIN dbo.branches b ON b.id=v.branch_id
             OUTER APPLY(SELECT SUM(t.repair_cost) cost FROM dbo.maintenance_tickets t JOIN dbo.rooms r ON r.id=t.room_id
             WHERE r.branch_id=b.id AND t.status='RESOLVED' AND YEAR(t.resolved_at)=v.revenue_year AND MONTH(t.resolved_at)=v.revenue_month) x
-            WHERE """+f+" AND v.revenue_year=?",a[2]);
+            WHERE """+" "+f+" AND v.revenue_year=?",a[2]);
         case "getDashboardSummary": {
             var occ=rows(c,BranchOccupancyDTO.class,"SELECT b.id branch_id,b.name branch_name,COUNT(r.id) total_rooms,SUM(CASE WHEN r.status='OCCUPIED' THEN 1 ELSE 0 END) occupied_rooms,SUM(CASE WHEN r.status='AVAILABLE' THEN 1 ELSE 0 END) available_rooms,SUM(CASE WHEN r.status='MAINTENANCE' THEN 1 ELSE 0 END) maintenance_rooms FROM dbo.branches b LEFT JOIN dbo.rooms r ON r.branch_id=b.id WHERE "+f+" GROUP BY b.id,b.name");
             int total=0,occupied=0,available=0,maintenance=0;
@@ -513,6 +514,8 @@ public final class JdbcGateway implements InvocationHandler {
         }
     }
 }
+
+
 
 
 
